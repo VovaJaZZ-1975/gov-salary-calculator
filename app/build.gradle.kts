@@ -27,10 +27,7 @@ android {
     }
 
     // Явно фиксируем версию Compose Compiler, совместимую с Kotlin 1.9.24 (см. корневой
-    // build.gradle.kts). Без этой настройки Gradle подставляет устаревшее значение по
-    // умолчанию (1.3.2, рассчитанное на Kotlin 1.7.20) и падает с ошибкой несовместимости —
-    // именно так и произошло при первой реальной сборке в CI. Официальное соответствие версий:
-    // Kotlin 1.9.24 -> Compose Compiler 1.5.14.
+    // build.gradle.kts). Официальное соответствие версий: Kotlin 1.9.24 -> Compose Compiler 1.5.14.
     composeOptions {
         kotlinCompilerExtensionVersion = "1.5.14"
     }
@@ -42,7 +39,7 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false // явное решение: обфускация R8 оставлена на решение владельца релиза (нет keystore/подписи в этом окружении — см. docs/security-check.md)
+            isMinifyEnabled = false
         }
     }
 }
@@ -53,12 +50,8 @@ kotlin {
 
 dependencies {
     implementation(project(":data"))
-    implementation(project(":calculation")) // только для типов CalculationConfiguration/Premium/WorkCalendar в What-If UseCase, см. WhatIfUseCases.kt
+    implementation(project(":calculation"))
 
-    // Room и DataStore нужны здесь напрямую: AppContainer.kt (композиционный корень) сам строит
-    // Room.databaseBuilder(...) и preferencesDataStore(...) — а :data объявляет эти зависимости
-    // как implementation (не api), поэтому они не видны транзитивно модулю :app. Версии — те же,
-    // что и в data/build.gradle.kts, чтобы не тянуть в classpath две разные версии одной библиотеки.
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
     implementation("androidx.datastore:datastore-preferences:1.1.1")
@@ -73,11 +66,14 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     implementation("androidx.activity:activity-compose:1.9.0")
+    // 2.7.0 совместима с compose-bom:2024.06.00 (Compose UI 1.6.x) и navigation-compose:2.7.7.
+    // В 2.8.x LocalLifecycleOwner был перенесён в androidx.lifecycle.compose, что вызывало
+    // IllegalStateException: CompositionLocal LocalLifecycleOwner not present при запуске.
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.7.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.7.0")
     implementation("androidx.navigation:navigation-compose:2.7.7")
     implementation("androidx.core:core-ktx:1.13.1")
-    implementation("androidx.window:window:1.3.0") // WindowSizeClass на планшетах/раскладном экране
+    implementation("androidx.window:window:1.3.0")
 
     testImplementation(platform("org.junit:junit-bom:5.10.2"))
     testImplementation("org.junit.jupiter:junit-jupiter")
